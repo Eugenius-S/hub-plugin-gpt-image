@@ -62,14 +62,20 @@ UNSUPPORTED = re.compile(r"model is not supported|model_not_found|does not exist
 UNSUPPORTED_TTL = 12 * 3600   # s; the login may get the model later (GPT_IMAGE_UNSUPPORTED_TTL)
 EFFORT = "low"          # the least that gives a picture (GPT_IMAGE_EFFORT); the picture is made by the image tool, not by thinking
 # Oct 27: codex wraps even "Reply with OK" into ~19k input tokens: its own system prompt (18k characters), 40k characters
-# of tools (sub-agents, sleep, user questions), the owner's skills (25k characters), project docs, the environment. The
-# picture needs none of it: a one-line instruction instead of the system prompt, everything else off; what stays is the
-# image generation tool and the shell it is called through (exec). 19105 -> 4611 tokens on a text run (GPT_IMAGE_LEAN=0 - as before).
+# of tools (sub-agents, sleep, user questions), its skills list, the environment. The picture needs none of it: a
+# one-line instruction instead of the system prompt, the extras off; what stays is the image generation tool and the
+# shell it is called through (exec). Dec 16 measure (a text run, gpt-6-luna, input tokens, own CODEX_HOME in every case):
+#   own home only 15770; the same + our lines appended to the system prompt (developer_instructions) 15775 - appending
+#   saves nothing; no replacement but the extras off 8450; replacement + extras off 4950.
+# So: replacing the system prompt -3500, skills list cap -3200, the other extras (agents, web search, features) the rest.
+# NOT touched, on purpose: hooks and plugins (they cost nothing in a clean home, and hooks are how the hub and the company
+# put their protections - a plugin must not switch them off) and AGENTS.md / project docs (the home is clean, 0 tokens).
+# GPT_IMAGE_LEAN=0 - the full codex wrapper as before.
 LEAN_INSTRUCTIONS = "You draw pictures with the image generation tool. Do exactly what the user asks, answer briefly."
-LEAN_FEATURES = ("multi_agent", "multi_agent_v2", "sleep_tool", "goals", "memories", "apps", "plugins", "hooks",
+LEAN_FEATURES = ("multi_agent", "multi_agent_v2", "sleep_tool", "goals", "memories", "apps",
                  "skill_search", "tool_suggest", "view_image", "browser_use", "computer_use",
                  "skill_mcp_dependency_install", "remote_plugin", "shell_snapshot")   # -c features.X=false: an unknown one is ignored
-LEAN_CONFIG = ("agents.enabled=false", "web_search=\"disabled\"", "project_doc_max_bytes=0", "skills.max_context_tokens=1")
+LEAN_CONFIG = ("agents.enabled=false", "web_search=\"disabled\"", "skills.max_context_tokens=1")
 JOBS, MAX_JOBS = 3, 4   # codex runs at once: a ChatGPT subscription holds several generations; more - the limit hits more often
 STAGGER = 3             # s between starts: codex refreshes the login at start - not all at once
 PAUSE = 120             # s after hitting the limit - before every one-by-one retry (the GPT limit on

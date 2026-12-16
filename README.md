@@ -37,11 +37,16 @@ is usually a heavy one and eats the ChatGPT limit. `GPT_IMAGE_MODEL` - your own 
 is, in that order; `GPT_IMAGE_EFFORT` - your own effort. The prompt
 reaches Codex through stdin: on Windows a multi-line prompt arrives whole.
 
-Thin Codex run: besides the picture Codex adds its own system prompt, sub-agent, sleep and question tools, the owner's
-skills, project docs and web search to every request (a text run "Reply with OK" took 19105 input tokens). The script
-swaps the system prompt for a one-line instruction file and turns the extras off (`agents`, `web_search`, skills,
-`features.multi_agent|apps|plugins|hooks|goals|memories|...`) - the same text run takes 4611 tokens. The image
-generation tool and the shell it is called through stay. `GPT_IMAGE_LEAN=0` brings the full wrapper back.
+Thin Codex run: besides the picture Codex adds its own system prompt, sub-agent, sleep and question tools, its skills
+list and web search to every request. Measured on one short text run (input tokens, every case in its own clean
+`CODEX_HOME`): only the own home 15770; the home plus our lines appended to the system prompt 15775 (appending saves
+nothing); the system prompt kept but the extras off 8450; our one-line instruction file instead of the system prompt plus
+the extras off 4950. The replacement alone is worth about 3500 tokens a run, the skills list cap about 3200, so it stays:
+every picture takes a third of what the plain run takes and the ChatGPT subscription limit goes to pictures. It changes
+only the text of the prompt the model gets. What the script does not touch: hooks (the hub's and the company's
+protections), plugins, `AGENTS.md` and project docs - they cost no tokens in the clean home. Turned off: `agents`,
+`web_search`, the skills list, `features.multi_agent|apps|goals|memories|...`. The image generation tool and the shell it
+is called through stay. `GPT_IMAGE_LEAN=0` brings the full wrapper back.
 
 Language: the script's messages (progress lines, errors, `--status`) are English by default and Russian when the hub
 language is Russian - taken from the hub (`core.i18n`) when the hub code is on `PYTHONPATH`, otherwise from the

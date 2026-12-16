@@ -173,18 +173,22 @@ class Script(unittest.TestCase):
 
     def test_codex_wrapper_is_taken_off_and_the_image_tool_is_left(self):
         """Oct 27: a text run of codex took 19105 input tokens for "Reply with OK" - its system prompt, 40k characters of
-        tools, the owner's skills. The run gets a one-line instruction file and the extras off (4611 tokens); the image
-        generation tool and the shell it is called through are never turned off."""
+        tools, the owner's skills. The run gets a one-line instruction file and the extras off (4950 tokens); the image
+        generation tool and the shell it is called through are never turned off. Dec 16: hooks, plugins and project
+        docs are NOT switched off (hooks are the hub's and the company's protections; they cost no tokens)."""
         r = self.run_script("--out", self.out, "apple")
         self.assertEqual(r.returncode, 0, r.stderr)
         call = json.load(open(self.log))
         a = call["args"]
         self.assertEqual(call["instructions"], "You draw pictures with the image generation tool. "
                          "Do exactly what the user asks, answer briefly.")
-        for want in ("agents.enabled=false", 'web_search="disabled"', "project_doc_max_bytes=0",
+        for want in ("agents.enabled=false", 'web_search="disabled"', 
                      "skills.max_context_tokens=1", "features.multi_agent=false", "features.apps=false",
-                     "features.plugins=false", "features.goals=false"):
+                     "features.goals=false"):
             self.assertIn(want, a)
+        self.assertNotIn("features.hooks=false", a)
+        self.assertNotIn("features.plugins=false", a)
+        self.assertFalse(any(x.startswith("project_doc_max_bytes") for x in a))
         joined = " ".join(a)
         for keep in ("image_generation", "image_gen", "unified_exec", "shell_tool", "code_mode"):
             self.assertNotIn(keep, joined)   # nothing that the picture needs is switched off
